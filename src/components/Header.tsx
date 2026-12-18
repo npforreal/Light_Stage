@@ -187,9 +187,9 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   const handleOpenStageClock = async () => {
-    const isTauri = typeof window !== 'undefined' && ('__TAURI_INTERNALS__' in window || '__TAURI__' in window);
-    const win = await openStageClockWindow();
-    if (!isTauri && !win) {
+    const result = await openStageClockWindow();
+    // Chỉ nhánh Web có thể bị popup blocker chặn; Tauri thành công trả về blocked: false.
+    if (result.mode === 'web' && result.blocked) {
       setStageClockBlocked(true);
     }
   };

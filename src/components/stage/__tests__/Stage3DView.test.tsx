@@ -315,4 +315,47 @@ describe('Stage3DView Component', () => {
     expect(screen.getByTestId('stage-3d-floating-pill')).toBeTruthy();
     expect(screen.getByTestId('vx-floating-dock')).toBeTruthy();
   });
+
+  it('renders all critical controls and keeps toolbar/footer/dock on a single row for small viewports', () => {
+    render(<Stage3DView rendererFactory={mockControls.rendererFactory} />);
+
+    // Critical control buttons must be present and clickable (21.2 R2).
+    expect(screen.getByTestId('preset-foh')).toBeInTheDocument();
+    expect(screen.getByTestId('preset-topdown')).toBeInTheDocument();
+    expect(screen.getByTestId('preset-backstage')).toBeInTheDocument();
+    expect(screen.getByTestId('haze-toggle')).toBeInTheDocument();
+    expect(screen.getByTestId('beam-show-all')).toBeInTheDocument();
+    expect(screen.getByTestId('vx-panic-blackout')).toBeInTheDocument();
+
+    // The pill, footer and dock encode a single-row (flex-nowrap) base layout
+    // so they do not wrap into 2 rows on 960×640 / 1000×640 viewports.
+    const pill = screen.getByTestId('stage-3d-floating-pill');
+    expect(pill.className).toContain('flex-nowrap');
+
+    const footer = screen.getByTestId('stage-footer');
+    expect(footer.className).toContain('flex-nowrap');
+
+    const dock = screen.getByTestId('vx-floating-dock');
+    expect(dock.className).toContain('flex-nowrap');
+
+    // In-flow (not absolutely positioned), per Light Stage layout discipline.
+    expect(pill.className).not.toContain('absolute');
+    expect(dock.className).not.toContain('absolute');
+  });
+
+  it('switches camera preset buttons on click and keeps controls in single row', () => {
+    render(<Stage3DView rendererFactory={mockControls.rendererFactory} />);
+
+    const topDownBtn = screen.getByTestId('preset-topdown');
+    fireEvent.click(topDownBtn);
+    expect(topDownBtn.className).toContain('bg-accent');
+
+    const backstageBtn = screen.getByTestId('preset-backstage');
+    fireEvent.click(backstageBtn);
+    expect(backstageBtn.className).toContain('bg-accent');
+
+    // Pill stays single-row after interaction.
+    const pill = screen.getByTestId('stage-3d-floating-pill');
+    expect(pill.className).toContain('flex-nowrap');
+  });
 });

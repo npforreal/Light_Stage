@@ -205,18 +205,33 @@ export const Stage3DView: React.FC<Stage3DViewProps> = ({
 
   return (
     <div className="relative flex h-full w-full flex-col bg-surface-0 text-content-1 select-none overflow-hidden" data-testid="stage-3d-view">
-      {/* Top Toolbar: Combined Status HUD + Camera & Optical Controls */}
-      <div data-overlay-zone="stage-3d-toolbar" className="flex flex-wrap items-center justify-between gap-2 border-b border-border-default/60 bg-surface-1 px-3 py-1.5 z-10 shrink-0">
+      {/* Top Toolbar: Combined Status HUD + Camera & Optical Controls.
+          Compact into a single row on small viewports (< 1024px) so the
+          3D canvas keeps ≥ 50% of the viewport height. */}
+      <div
+        data-overlay-zone="stage-3d-toolbar"
+        className={[
+          'flex items-center justify-between gap-2 overflow-x-auto border-b border-border-default/60',
+          'bg-surface-1 px-2 py-1 z-10 shrink-0 xl:flex-wrap xl:overflow-visible xl:px-3 xl:py-1.5',
+        ].join(' ')}
+      >
         {/* Group Left: Status HUD */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-nowrap items-center gap-1.5 shrink-0 xl:flex-wrap xl:gap-2">
           {activeCue ? (
-            <div className="rounded border border-border-default/70 bg-surface-2/80 px-2.5 py-1 text-xs">
-              <div className="flex items-center gap-2">
+            <div
+              className={[
+                'rounded border border-border-default/70 bg-surface-2/80',
+                'px-2 py-0.5 xl:px-2.5 xl:py-1 text-xs whitespace-nowrap',
+              ].join(' ')}
+            >
+              <div className="flex items-center gap-1.5 xl:gap-2">
                 <span className="font-bold text-accent font-mono">Cue #{activeCue.cueNumber}</span>
-                <span className="text-content-1 font-medium truncate max-w-[140px] sm:max-w-[200px]">{activeCue.title}</span>
+                <span className="text-content-1 font-medium truncate max-w-[110px] xl:max-w-[200px]">
+                  {activeCue.title}
+                </span>
               </div>
               {lxCue && (
-                <div className="mt-0.5 flex items-center gap-1.5 text-xs text-content-3 font-mono">
+                <div className="mt-0.5 hidden xl:flex items-center gap-1.5 text-xs text-content-3 font-mono">
                   <span>LX: {lxCue.sceneName || t('stage3d.standardMode')}</span>
                   <span>·</span>
                   <span>{lxCue.intensity ?? 80}%</span>
@@ -231,24 +246,29 @@ export const Stage3DView: React.FC<Stage3DViewProps> = ({
             </div>
           ) : (
             <div
-              className="rounded border border-border-default/70 bg-surface-2/80 px-2.5 py-1 text-xs text-content-3"
+              className={[
+                'rounded border border-border-default/70 bg-surface-2/80',
+                'px-2 py-0.5 xl:px-2.5 xl:py-1 text-xs text-content-3 whitespace-nowrap',
+              ].join(' ')}
               data-testid="no-cue-hint"
             >
               <span className="font-semibold text-content-2">{t('common.none')}</span>
               <span className="mx-1">·</span>
               <span>{t('stage3d.stageEmpty')}</span>
-              <span className="mx-1">·</span>
-              <span className="font-mono">{t('stage3d.defaultRigLights', { count: rigCount })}</span>
+              <span className="mx-1 hidden xl:inline">·</span>
+              <span className="font-mono hidden xl:inline">{t('stage3d.defaultRigLights', { count: rigCount })}</span>
             </div>
           )}
 
           {/* Cue fixture counter badge */}
           <div
-            className={`flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-mono font-medium ${
+            className={[
+              'flex items-center gap-1.5 rounded border px-2 py-0.5 xl:px-2.5 xl:py-1',
+              'text-xs font-mono font-medium whitespace-nowrap',
               isCountMismatch
                 ? 'bg-status-danger/20 text-status-danger border-status-danger/60 animate-pulse'
-                : 'bg-surface-2/80 text-content-2 border-border-default/70'
-            }`}
+                : 'bg-surface-2/80 text-content-2 border-border-default/70',
+            ].join(' ')}
             title={
               isCountMismatch
                 ? t('stage3d.cueCountBadgeMismatch')
@@ -274,7 +294,10 @@ export const Stage3DView: React.FC<Stage3DViewProps> = ({
 
           {/* Base rig counter */}
           <div
-            className="flex items-center gap-1 rounded bg-surface-2/80 border border-border-default/70 px-2.5 py-1 text-xs text-content-3 font-mono"
+            className={[
+              'hidden xl:flex items-center gap-1 rounded bg-surface-2/80 border border-border-default/70',
+              'px-2.5 py-1 text-xs text-content-3 font-mono whitespace-nowrap',
+            ].join(' ')}
             title={t('stage3d.rigCountBadgeTitle')}
             data-testid="rig-count-badge"
           >
@@ -285,14 +308,17 @@ export const Stage3DView: React.FC<Stage3DViewProps> = ({
 
         {/* Group Right: Camera & Optical Controls */}
         <div
-          className="flex flex-wrap items-center gap-1.5 sm:gap-2 rounded bg-surface-2/80 border border-border-subtle p-1 sm:px-2.5 sm:py-1 select-none text-xs"
+          className={[
+            'flex flex-nowrap items-center gap-1 shrink-0 whitespace-nowrap xl:flex-wrap xl:gap-2',
+            'rounded bg-surface-2/80 border border-border-subtle px-1.5 py-0.5 xl:px-2.5 xl:py-1 select-none text-[11px] xl:text-xs',
+          ].join(' ')}
           data-testid="stage-3d-floating-pill"
         >
           {/* Camera Presets Segmented Control */}
           <div className="inline-flex rounded bg-surface-1/80 p-0.5 border border-border-subtle text-xs">
             <button
               onClick={() => handleCameraPreset('foh')}
-              className={`rounded px-2.5 py-1 font-medium transition-colors ${
+              className={`rounded px-1.5 py-0.5 font-medium transition-colors ${
                 cameraPreset === 'foh'
                   ? 'bg-accent text-surface-0 font-bold'
                   : 'text-content-3 hover:text-content-1'
@@ -304,7 +330,7 @@ export const Stage3DView: React.FC<Stage3DViewProps> = ({
             </button>
             <button
               onClick={() => handleCameraPreset('topDown')}
-              className={`rounded px-2.5 py-1 font-medium transition-colors ${
+              className={`rounded px-1.5 py-0.5 font-medium transition-colors ${
                 cameraPreset === 'topDown'
                   ? 'bg-accent text-surface-0 font-bold'
                   : 'text-content-3 hover:text-content-1'
@@ -316,7 +342,7 @@ export const Stage3DView: React.FC<Stage3DViewProps> = ({
             </button>
             <button
               onClick={() => handleCameraPreset('backstage')}
-              className={`rounded px-2.5 py-1 font-medium transition-colors ${
+              className={`rounded px-1.5 py-0.5 font-medium transition-colors ${
                 cameraPreset === 'backstage'
                   ? 'bg-accent text-surface-0 font-bold'
                   : 'text-content-3 hover:text-content-1'
@@ -338,7 +364,7 @@ export const Stage3DView: React.FC<Stage3DViewProps> = ({
             </span>
           )}
 
-          <div className="h-4 w-px bg-white/10" />
+          <div className="h-3 w-px bg-white/10 hidden lg:flex" />
 
           {/* Stage Presets */}
           <div className="flex items-center gap-1">
@@ -346,7 +372,7 @@ export const Stage3DView: React.FC<Stage3DViewProps> = ({
               <button
                 key={preset}
                 onClick={() => applyPreset(preset)}
-                className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
+                className={`rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors sm:text-xs ${
                   config.preset === preset
                     ? 'bg-surface-3 text-content-1 border border-border-default'
                     : 'bg-surface-1 text-content-3 hover:text-content-1'
@@ -357,28 +383,33 @@ export const Stage3DView: React.FC<Stage3DViewProps> = ({
             ))}
           </div>
 
-          <div className="h-4 w-px bg-white/10" />
+          <div className="h-3 w-px bg-white/10 hidden lg:flex" />
 
           {/* Optical Environment Controls: Haze & Dimmer */}
           <div className="flex items-center gap-2">
             <button
               onClick={() => setHaze(!haze)}
-              className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-semibold border transition-colors ${
+              className={[
+                'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] sm:text-xs sm:gap-1.5',
+                'sm:px-2 sm:py-0.5 font-semibold border transition-colors',
                 haze
                   ? 'bg-accent/20 border-accent text-accent'
-                  : 'bg-surface-1 border-border-default text-content-3 hover:text-content-1'
-              }`}
+                  : 'bg-surface-1 border-border-default text-content-3 hover:text-content-1',
+              ].join(' ')}
               title={t('stage3d.hazeToggleTitle')}
               data-testid="haze-toggle"
             >
-              <Wind className="h-3.5 w-3.5" aria-hidden="true" />
+              <Wind className="h-3 w-3.5 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
               <span>{haze ? t('stage3d.hazeOn') : t('stage3d.hazeOff')}</span>
             </button>
 
             <select
               value={dimmerCurve}
               onChange={(e) => setDimmerCurve(e.target.value as any)}
-              className="rounded bg-surface-1 border border-border-default px-2 py-0.5 text-xs text-content-2 font-mono"
+              className={[
+                'rounded bg-surface-1 border border-border-default px-1.5 py-0.5 text-[11px] xl:text-xs',
+                'text-content-2 font-mono max-w-[105px] xl:max-w-none truncate',
+              ].join(' ')}
               title={t('stage3d.dimmerCurveTitle')}
             >
               <option value="square">{t('stage3d.curveSquare')}</option>
@@ -387,27 +418,32 @@ export const Stage3DView: React.FC<Stage3DViewProps> = ({
             </select>
           </div>
 
-          <div className="h-4 w-px bg-white/10" />
+          <div className="h-3 w-px bg-white/10 hidden lg:flex" />
 
           {/* Beams toggle: All Beams / Selected */}
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setShowAllBeams((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-semibold border transition-colors ${
+              className={[
+                'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] sm:text-xs sm:gap-1.5',
+                'sm:px-2 sm:py-0.5 font-semibold border transition-colors',
                 showAllBeams
                   ? 'bg-accent/20 border-accent text-accent'
-                  : 'bg-surface-1 border-border-default text-content-3 hover:text-content-1'
-              }`}
+                  : 'bg-surface-1 border-border-default text-content-3 hover:text-content-1',
+              ].join(' ')}
               title={t('stage3d.beamToggleTitle')}
               data-testid="beam-show-all"
             >
-              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+              <Layers className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
               <span>{showAllBeams ? t('stage3d.allBeams') : t('stage3d.selectedBeams')}</span>
             </button>
 
             <button
               onClick={() => setBeamThresholdState((prev) => (prev > 50 ? 50 : 150))}
-              className="font-mono text-xs font-bold text-accent hover:underline rounded bg-surface-1 px-1.5 py-0.5 border border-border-subtle"
+              className={[
+                'font-mono text-[10px] sm:text-xs font-bold text-accent hover:underline rounded',
+                'bg-surface-1 px-1.5 py-0.5 border border-border-subtle',
+              ].join(' ')}
               title={t('stage3d.beamThresholdTitle')}
               data-testid="beam-threshold-toggle"
             >
@@ -415,19 +451,21 @@ export const Stage3DView: React.FC<Stage3DViewProps> = ({
             </button>
           </div>
 
-          <div className="h-4 w-px bg-white/10" />
+          <div className="h-3 w-px bg-white/10 hidden lg:flex" />
 
           {/* Rig Config Toggle */}
           <button
             onClick={() => setIsConfigOpen(!isConfigOpen)}
-            className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-semibold transition-colors border border-border-default ${
+            className={[
+              'inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] sm:text-xs sm:gap-1.5',
+              'sm:px-2.5 sm:py-1 font-semibold transition-colors border border-border-default',
               isConfigOpen
                 ? 'bg-accent text-surface-0 font-bold'
-                : 'bg-surface-1 text-content-2 hover:bg-surface-3 hover:text-content-1'
-            }`}
+                : 'bg-surface-1 text-content-2 hover:bg-surface-3 hover:text-content-1',
+            ].join(' ')}
             title={t('stage3d.configButtonTitle')}
           >
-            <Sliders className="h-3.5 w-3.5" aria-hidden="true" />
+            <Sliders className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
             <span>{t('stage3d.configButton')}</span>
           </button>
         </div>
@@ -436,7 +474,7 @@ export const Stage3DView: React.FC<Stage3DViewProps> = ({
       {/* Middle Area: Canvas and In-flow Rig Editor */}
       <div
         data-overlay-zone="stage-3d-canvas-area"
-        className="relative flex min-h-0 flex-1 flex-row overflow-hidden min-[1000px]:min-h-[40vh]"
+        className="relative flex min-h-[320px] min-h-0 flex-1 flex-row overflow-hidden min-[1000px]:min-h-[40vh]"
       >
         {!webglAvailable ? (
           <div className="relative flex h-full w-full flex-1 flex-col items-center justify-center p-8 text-center overflow-auto" data-testid="webgl-fallback">
@@ -510,16 +548,21 @@ export const Stage3DView: React.FC<Stage3DViewProps> = ({
       {/* Bottom Dock: In-flow VX Control Bar */}
       <VxControlBar />
 
-      {/* Footer: colour, legend, warnings and specs */}
+      {/* Footer: colour, legend, warnings and specs.
+          Compact into a single HUD row on small viewports (< 1024px). */}
       <div
         data-overlay-zone="stage-3d-footer"
-        className="relative z-10 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border-default bg-surface-1 px-3 py-1.5 text-xs shrink-0"
+        className={[
+          'relative z-10 flex flex-nowrap items-center gap-x-2.5 overflow-x-auto whitespace-nowrap',
+          'border-t border-border-default bg-surface-1 px-2.5 py-1 text-[11px] xl:text-xs',
+          'xl:flex-wrap xl:overflow-visible xl:whitespace-normal xl:gap-x-4 xl:gap-y-1.5 xl:px-3 xl:py-1.5 shrink-0',
+        ].join(' ')}
         data-testid="stage-footer"
       >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0 xl:gap-2">
             <span className="font-semibold text-content-2">{t('stage3d.colorLabel')}</span>
             <span
-              className="h-3.5 w-3.5 flex-shrink-0 rounded-full border border-black/50"
+              className="h-3 w-3 xl:h-3.5 xl:w-3.5 flex-shrink-0 rounded-full border border-black/50"
               style={{ backgroundColor: fixtureColor }}
             />
             <span className="font-mono font-bold text-content-1">{colorLabel}</span>
@@ -527,20 +570,30 @@ export const Stage3DView: React.FC<Stage3DViewProps> = ({
           </div>
 
           {legendTypes.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 border-l border-border-default/60 pl-4">
+            <div
+              className={[
+                'flex flex-nowrap items-center gap-1.5 shrink-0 border-l border-border-default/60 pl-2.5',
+                'xl:flex-wrap xl:gap-2 xl:pl-4',
+              ].join(' ')}
+            >
               {legendTypes.map((type) => (
                 <span key={type} className="inline-flex items-center gap-1 text-content-3">
-                  <span className="text-[12px] leading-none text-content-2">
+                  <span className="text-[11px] xl:text-[12px] leading-none text-content-2">
                     {FIXTURE_SYMBOLS[type].glyph}
                   </span>
-                  <span>{FIXTURE_SYMBOLS[type].label}</span>
+                  <span className="truncate">{FIXTURE_SYMBOLS[type].label}</span>
                 </span>
               ))}
             </div>
           )}
 
-          <div className="flex items-center gap-3 border-l border-border-default/60 pl-4 font-mono text-xs text-content-3">
-            <span data-testid="footer-fixture-counts" className="inline-flex items-center gap-2">
+          <div
+            className={[
+              'flex flex-nowrap items-center gap-2 shrink-0 border-l border-border-default/60 pl-2.5',
+              'xl:flex-wrap xl:gap-3 xl:pl-4 font-mono text-[11px] xl:text-xs text-content-3',
+            ].join(' ')}
+          >
+            <span data-testid="footer-fixture-counts" className="inline-flex items-center gap-1 xl:gap-2">
               <span>{t('stage3d.cueActiveFixtures', { active: activeCount, total: requestedCount })}</span>
               <span aria-hidden="true">|</span>
               <span>{t('stage3d.rigLabel')} {rigCount}</span>
@@ -551,13 +604,19 @@ export const Stage3DView: React.FC<Stage3DViewProps> = ({
           </div>
 
           {stageWarnings.length > 0 && (
-            <div className="flex w-full flex-wrap items-center gap-1.5 border-t border-border-default/60 pt-1.5" data-testid="stage-warning-chips">
-              <Info className="h-3 w-3 flex-shrink-0 text-content-3"  aria-hidden="true"/>
+            <div
+              className={[
+                'flex flex-nowrap items-center gap-1 shrink-0 border-l border-border-default/60 pl-2.5',
+                'xl:w-full xl:flex-wrap xl:gap-1.5 xl:border-l-0 xl:pl-0 xl:border-t xl:border-border-default/60 xl:pt-1.5',
+              ].join(' ')}
+              data-testid="stage-warning-chips"
+            >
+              <Info className="h-3 w-3 xl:h-3.5 xl:w-3.5 flex-shrink-0 text-content-3"  aria-hidden="true"/>
               {stageWarnings.map((warning) => (
                 <span
                   key={warning.code}
                   title={formatStageWarningMessage(warning)}
-                  className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs ${
+                  className={`inline-flex items-center gap-1 rounded border px-1 py-0.5 xl:px-1.5 text-[10px] xl:text-xs ${
                     warning.severity === 'warn'
                       ? 'border-status-standby/50 bg-status-standby/10 text-status-standby'
                       : 'border-border-default bg-surface-2 text-content-3'
@@ -571,9 +630,15 @@ export const Stage3DView: React.FC<Stage3DViewProps> = ({
           )}
 
           {isOutOfGamut && (
-            <div className="flex w-full items-center gap-1.5 border-t border-border-default/60 pt-1.5 text-xs font-medium text-status-standby">
-              <AlertTriangle className="h-3 w-3 flex-shrink-0"  aria-hidden="true"/>
-              <span>{t('stage3d.gamutNotice')}</span>
+            <div
+              className={[
+                'flex flex-nowrap items-center gap-1 shrink-0 border-l border-border-default/60 pl-2.5',
+                'xl:w-full xl:flex-wrap xl:gap-1.5 xl:border-l-0 xl:pl-0 xl:border-t xl:border-border-default/60 xl:pt-1.5',
+                'text-[10px] xl:text-xs font-medium text-status-standby',
+              ].join(' ')}
+            >
+              <AlertTriangle className="h-3 w-3 xl:h-3.5 xl:w-3.5 flex-shrink-0"  aria-hidden="true"/>
+              <span className="truncate">{t('stage3d.gamutNotice')}</span>
             </div>
           )}
 

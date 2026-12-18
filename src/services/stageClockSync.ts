@@ -186,11 +186,58 @@ export function useStageClockSync(initialState?: StageClockState): StageClockSta
 }
 
 /**
+ * Result of attempting to open the Stage Confidence Clock window.
+ * The Tauri branch always reports `blocked: false` on success; only the web
+ * branch can report `blocked: true` when the browser's popup blocker rejects
+ * `window.open`. Callers (Header) key the "popup blocked" modal off `blocked`.
+ */
+export interface OpenStageClockResult {
+  mode: 'tauri' | 'web';
+  opened: boolean;
+  blocked: boolean;
+  action: 'created' | 'refocused' | 'opened' | 'blocked' | 'error';
+  result: Window | null;
+  error?: string;
+}
+
+const tauriClockResult = (
+  action: OpenStageClockResult['action'],
+  error?: string,
+): OpenStageClockResult => ({
+  mode: 'tauri',
+  opened: action !== 'error',
+  blocked: false,
+  action,
+  result: null,
+  ...(error ? { error } : {}),
+});
+
+const webClockResult = (
+  action: OpenStageClockResult['action'],
+  win: Window | null,
+): OpenStageClockResult => ({
+  mode: 'web',
+  opened: win !== null,
+  blocked: win === null,
+  action,
+  result: win,
+});
+
+/**
  * Opens a dedicated Stage Confidence Clock window.
  * Supports Tauri v2 WebviewWindow when available, falling back to window.open.
+ *
+ * Tauri branch: if a `stage-clock` window already exists, restore focus by
+ * `unminimize()` → `show()` → `setFocus()`; otherwise create a new window.
+ * Any Tauri failure falls through to the web `window.open` fallback.
+ *
+ * Web branch: `window.open`; a `null` return means the popup blocker blocked it
+ * and `blocked` is `true`.
  */
-export async function openStageClockWindow(): Promise<Window | null> {
-  if (typeof window === 'undefined') return null;
+export async function openStageClockWindow(): Promise<OpenStageClockResult> {
+  if (typeof window === 'undefined') {
+    return webClockResult('error', null);
+  }
 
   // Check if running inside Tauri environment
   if ('__TAURI_INTERNALS__' in window || '__TAURI__' in window) {
@@ -201,8 +248,10 @@ export async function openStageClockWindow(): Promise<Window | null> {
       // Check if already opened
       const existing = await WebviewWindow.getByLabel(winLabel);
       if (existing) {
+        await existing.unminimize();
+        await existing.show();
         await existing.setFocus();
-        return null;
+        return tauriClockResult('refocused');
       }
 
       new WebviewWindow(winLabel, {
@@ -214,22 +263,33 @@ export async function openStageClockWindow(): Promise<Window | null> {
         minHeight: 480,
         center: true,
       });
-      return null;
-    } catch {
+      return tauriClockResult('created');
+    } catch (err) {
       // Fallback to window.open if Tauri WebviewWindow fails
+      const message = err instanceof Error ? err.message : String(err);
+      // fall through to web branch below
+      void message;
     }
   }
 
   // Web Browser fallback
   const url = `${window.location.origin}${window.location.pathname}?view=stage-clock`;
-  const win = window.open(
-    url,
-    'LightStageConfidenceClock',
-    'width=1024,height=768,menubar=no,toolbar=no,location=no,status=no,resizable=yes'
-  );
-
-  if (win) {
-    win.focus();
+  let win: Window | null = null;
+  try {
+    win = window.open(
+      url,
+      'LightStageConfidenceClock',
+      'width=1024,height=768,menubar=no,toolbar=no,location=no,status=no,resizable=yes'
+    );
+  } catch {
+    win = null;
   }
-  return win;
+  if (win) {
+    try {
+      win.focus();
+    } catch {
+      // focus may be blocked by the browser even when open succeeded
+    }
+  }
+  return webClockResult(win === null ? 'blocked' : 'opened', win);
 }

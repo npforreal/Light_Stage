@@ -9,8 +9,29 @@ import {
   DEFAULT_STAGE_CLOCK_STATE,
   StageClockState,
   STAGE_CLOCK_STORAGE_KEY,
+  OpenStageClockResult,
 } from '../../services/stageClockSync';
+import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { t, useLocaleStore } from '../../i18n';
+
+vi.mock('@tauri-apps/api/webviewWindow', () => {
+  const WebviewWindow = vi.fn(function MockWebviewWindow() {});
+  (WebviewWindow as unknown as Record<string, unknown>).getByLabel = vi.fn();
+  return { WebviewWindow };
+});
+
+const mockedGetByLabel = (
+  WebviewWindow as unknown as { getByLabel: ReturnType<typeof vi.fn> }
+).getByLabel;
+
+function setTauri(enabled: boolean): void {
+  if (enabled) {
+    (window as unknown as Record<string, unknown>).__TAURI__ = true;
+  } else {
+    delete (window as unknown as Record<string, unknown>).__TAURI__;
+    delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
+  }
+}
 
 describe('Stage Confidence Clock Component & Sync Service', () => {
   beforeEach(() => {
@@ -143,21 +164,108 @@ describe('Stage Confidence Clock Component & Sync Service', () => {
     });
 
     it('opens stage clock window using window.open in browser mode', async () => {
+      setTauri(false);
       const originalOpen = window.open;
       const mockFocus = vi.fn();
       const mockWindow = { focus: mockFocus } as unknown as Window;
       window.open = vi.fn(() => mockWindow);
 
-      const win = await openStageClockWindow();
+      const result: OpenStageClockResult = await openStageClockWindow();
       expect(window.open).toHaveBeenCalledWith(
         expect.stringContaining('?view=stage-clock'),
         'LightStageConfidenceClock',
         expect.stringContaining('width=1024')
       );
-      expect(win).toBe(mockWindow);
+      expect(result.mode).toBe('web');
+      expect(result.opened).toBe(true);
+      expect(result.blocked).toBe(false);
+      expect(result.action).toBe('opened');
+      expect(result.result).toBe(mockWindow);
       expect(mockFocus).toHaveBeenCalled();
 
       window.open = originalOpen;
+      setTauri(false);
+    });
+
+    it('web: popup blocker blocks window.open → result.blocked is true', async () => {
+      setTauri(false);
+      const originalOpen = window.open;
+      window.open = vi.fn(() => null);
+
+      const result: OpenStageClockResult = await openStageClockWindow();
+      expect(window.open).toHaveBeenCalled();
+      expect(result.mode).toBe('web');
+      expect(result.opened).toBe(false);
+      expect(result.blocked).toBe(true);
+      expect(result.action).toBe('blocked');
+      expect(result.result).toBeNull();
+
+      window.open = originalOpen;
+      setTauri(false);
+    });
+  });
+
+  describe('Stage Clock Sync Service - Tauri branch', () => {
+    beforeEach(() => {
+      mockedGetByLabel.mockReset();
+    });
+
+    it('tauri: refocuses existing stage-clock window (unminimize → show → setFocus)', async () => {
+      setTauri(true);
+      const mockUnminimize = vi.fn().mockResolvedValue(undefined);
+      const mockShow = vi.fn().mockResolvedValue(undefined);
+      const mockSetFocus = vi.fn().mockResolvedValue(undefined);
+      const existing = { unminimize: mockUnminimize, show: mockShow, setFocus: mockSetFocus };
+      mockedGetByLabel.mockResolvedValue(existing as unknown as never);
+
+      const result: OpenStageClockResult = await openStageClockWindow();
+
+      expect(mockedGetByLabel).toHaveBeenCalledWith('stage-clock');
+      expect(mockUnminimize).toHaveBeenCalledTimes(1);
+      expect(mockShow).toHaveBeenCalledTimes(1);
+      expect(mockSetFocus).toHaveBeenCalledTimes(1);
+      expect(result.mode).toBe('tauri');
+      expect(result.opened).toBe(true);
+      expect(result.blocked).toBe(false);
+      expect(result.action).toBe('refocused');
+      expect(result.result).toBeNull();
+
+      setTauri(false);
+    });
+
+    it('tauri: creates a new stage-clock window when none exists', async () => {
+      setTauri(true);
+      mockedGetByLabel.mockResolvedValue(undefined as unknown as never);
+
+      const result: OpenStageClockResult = await openStageClockWindow();
+
+      expect(mockedGetByLabel).toHaveBeenCalledWith('stage-clock');
+      expect(result.mode).toBe('tauri');
+      expect(result.opened).toBe(true);
+      expect(result.blocked).toBe(false);
+      expect(result.action).toBe('created');
+
+      setTauri(false);
+    });
+
+    it('tauri: falls back to web when WebviewWindow throws', async () => {
+      setTauri(true);
+      const originalOpen = window.open;
+      const mockFocus = vi.fn();
+      const mockWindow = { focus: mockFocus } as unknown as Window;
+      window.open = vi.fn(() => mockWindow);
+      mockedGetByLabel.mockRejectedValue(new Error('tauri unavailable'));
+
+      const result: OpenStageClockResult = await openStageClockWindow();
+
+      expect(result.mode).toBe('web');
+      expect(result.opened).toBe(true);
+      expect(result.blocked).toBe(false);
+      expect(window.open).toHaveBeenCalled();
+      expect(mockFocus).toHaveBeenCalled();
+
+      window.open = originalOpen;
+      setTauri(false);
     });
   });
 });

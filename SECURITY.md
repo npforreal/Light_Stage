@@ -26,7 +26,7 @@ Vui lòng báo cáo theo quy trình tiết lộ có trách nhiệm (Responsible 
    - Cung cấp mô tả chi tiết về lỗ hổng, các bước tái hiện (Proof of Concept - PoC), và tác động tiềm ẩn.
 
 2. **Gửi Email trực tiếp**:
-   - Trong trường hợp không thể sử dụng tính năng bảo mật của GitHub, vui lòng gửi email tới: **security@lightstage.local** hoặc liên hệ trực tiếp maintainer (`npforreal`).
+   - Trong trường hợp không thể sử dụng tính năng bảo mật của GitHub, vui lòng gửi email tới: **security@example.com** hoặc liên hệ trực tiếp maintainer (`npforreal`).
    - Chúng tôi khuyến khích mã hóa nội dung bằng GPG nếu có thông tin nhạy cảm.
 
 ### Cam kết phản hồi
